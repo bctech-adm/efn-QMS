@@ -73,6 +73,15 @@ export const appUser = pgTable('app_user', {
   createdAt: createdAt(),
 });
 
+export const session = pgTable('session', {
+  id: text('id').primaryKey(),
+  userId: integer('user_id')
+    .notNull()
+    .references(() => appUser.id),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+});
+
 export const ticket = pgTable(
   'ticket',
   {
@@ -90,6 +99,7 @@ export const ticket = pgTable(
     status: ticketStatus('status').notNull().default('waiting'),
     sortKey: numeric('sort_key', { mode: 'number' }).notNull(),
     reentered: boolean('reentered').notNull().default(false),
+    tableLabel: text('table_label'),
     publicToken: uuid('public_token').notNull().unique().defaultRandom(),
     printCount: integer('print_count').notNull().default(0),
     createdAt: createdAt(),
@@ -137,3 +147,7 @@ export const displaySlide = pgTable('display_slide', {
   sort: integer('sort').notNull().default(0),
   active: boolean('active').notNull().default(true),
 });
+
+export type Ticket = typeof ticket.$inferSelect;
+export type AppUser = typeof appUser.$inferSelect;
+export type StoreSetting = typeof storeSetting.$inferSelect;

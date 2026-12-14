@@ -37,3 +37,12 @@ One line per decision. Claude reads this before asking questions and must not re
 | 2026-12-15 | Tables are not modelled in Phase 1; staff enters free table size, system suggests a ticket | Table counts per branch still unknown |
 | 2026-12-15 | Staff/admin auth: username + password, session cookie | Simple; no external IdP needed |
 | 2026-12-15 | API ORM: Drizzle ORM + drizzle-kit migrations | Lightweight, SQL-first, ESM-friendly |
+| 2026-12-15 | Realtime via Server-Sent Events (`/api/public/events`); clients refetch on each event | One-way updates are enough; simpler than WebSocket |
+| 2026-12-15 | Browser only talks to `web`; Next route handler `/api/*` proxies to the API at runtime (`API_URL`) | Same origin for cookies, no CORS; API not exposed publicly |
+| 2026-12-15 | Sessions stored in DB (`session` table), httpOnly cookie; passwords hashed with Node scrypt | No extra secret or dependency |
+| 2026-12-15 | API applies pending migrations at startup (drizzle-orm migrator) | Single instance on VPS; no separate migrate step in deploy |
+| 2026-12-15 | First admin + store seeded at startup when empty; password from `ADMIN_INITIAL_PASSWORD` or random, printed once in the API log | No default password in the repo |
+| 2026-12-15 | Staff types an optional table label when calling (e.g. `M5`); shown on display | Tables not modelled yet, but customers need to know where to go |
+| 2026-12-15 | Display slides uploaded by admin (image/video), stored on a Docker volume, served by the API | Admin needs no external hosting |
+| 2026-12-15 | Thermal receipt printed via browser print (80 mm page CSS) | No printer driver integration needed; kiosk browser in kiosk-printing mode |
+| 2026-12-15 | Recall resets the grace timer; customer can cancel own waiting ticket from the e-ticket page | Matches mockup; fair to customer |

@@ -33,3 +33,6 @@ desktop.ini
 # tool caches / output
 .eslintcache
 out/
+
+# uploaded display media (local dev)
+uploads/
