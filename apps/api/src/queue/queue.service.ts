@@ -207,13 +207,11 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
       .where(and(eq(ticket.id, t.id), eq(ticket.status, 'waiting')))
       .returning({ id: ticket.id });
     if (!u) throw new ConflictException('Antrean tidak bisa dibatalkan');
-    await this.db
-      .insert(ticketEvent)
-      .values({
-        ticketId: t.id,
-        action: 'cancelled',
-        meta: { by: 'customer' },
-      });
+    await this.db.insert(ticketEvent).values({
+      ticketId: t.id,
+      action: 'cancelled',
+      meta: { by: 'customer' },
+    });
     this.events.emit();
   }
 
@@ -246,13 +244,11 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
       .where(and(eq(ticket.id, id), eq(ticket.storeId, storeId)))
       .returning();
     if (!u) throw new NotFoundException();
-    await this.db
-      .insert(ticketEvent)
-      .values({
-        ticketId: id,
-        action: u.printCount === 1 ? 'printed' : 'reprinted',
-        actorUserId,
-      });
+    await this.db.insert(ticketEvent).values({
+      ticketId: id,
+      action: u.printCount === 1 ? 'printed' : 'reprinted',
+      actorUserId,
+    });
     return u;
   }
 
@@ -420,15 +416,13 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
       returning t.id`);
     const ids = res.rows.map((r) => r.id);
     if (ids.length) {
-      await this.db
-        .insert(ticketEvent)
-        .values(
-          ids.map((ticketId) => ({
-            ticketId,
-            action: 'missed' as const,
-            meta: { by: 'system' },
-          })),
-        );
+      await this.db.insert(ticketEvent).values(
+        ids.map((ticketId) => ({
+          ticketId,
+          action: 'missed' as const,
+          meta: { by: 'system' },
+        })),
+      );
       this.events.emit();
     }
     return ids.length;

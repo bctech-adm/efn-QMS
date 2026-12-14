@@ -29,14 +29,12 @@ export class SeedService implements OnApplicationBootstrap {
     if (!anyUser) {
       const fromEnv = process.env.ADMIN_INITIAL_PASSWORD;
       const password = fromEnv || randomBytes(9).toString('base64url');
-      await this.db
-        .insert(appUser)
-        .values({
-          storeId: s.id,
-          username: 'admin',
-          role: 'admin',
-          passwordHash: await hashPassword(password),
-        });
+      await this.db.insert(appUser).values({
+        storeId: s.id,
+        username: 'admin',
+        role: 'admin',
+        passwordHash: await hashPassword(password),
+      });
       this.log.warn(
         fromEnv
           ? 'Created user "admin" with ADMIN_INITIAL_PASSWORD. Change it after first login.'

@@ -27,13 +27,11 @@ export class AuthService {
       return null;
     await this.db.delete(session).where(lt(session.expiresAt, new Date()));
     const sid = randomBytes(32).toString('base64url');
-    await this.db
-      .insert(session)
-      .values({
-        id: sid,
-        userId: u.id,
-        expiresAt: new Date(Date.now() + SESSION_TTL_MS),
-      });
+    await this.db.insert(session).values({
+      id: sid,
+      userId: u.id,
+      expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+    });
     return {
       sid,
       user: {
