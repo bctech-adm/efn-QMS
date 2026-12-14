@@ -1,0 +1,39 @@
+name: "efn-queuemanagement"
+
+services:
+  web:
+    build: ./apps/web
+    image: ghcr.io/${GHCR_OWNER:-owner}/efn-queuemanagement-web:${IMAGE_TAG:-latest}
+    env_file: .env
+    restart: unless-stopped
+    depends_on: [api]
+    ports: ["127.0.0.1:3000:3000"]   # on VPS put a reverse proxy in front
+
+  api:
+    build: ./apps/api
+    image: ghcr.io/${GHCR_OWNER:-owner}/efn-queuemanagement-api:${IMAGE_TAG:-latest}
+    env_file: .env
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports: ["127.0.0.1:3001:3000"]
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  db_data:
