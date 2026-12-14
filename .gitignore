@@ -16,3 +16,20 @@ __pycache__/
 *.log
 .claude/settings.local.json
 *.tsbuildinfo
+
+# keys / certificates (VPS SSH keys, TLS)
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+
+# OS / editor
+Thumbs.db
+desktop.ini
+*.swp
+
+# tool caches / output
+.eslintcache
+out/
