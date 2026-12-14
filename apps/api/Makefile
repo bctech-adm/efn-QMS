@@ -1,4 +1,4 @@
-.PHONY: setup dev lint test build migrate
+.PHONY: setup dev lint test build migrate migration
 
 setup:
 	npm ci
@@ -16,4 +16,7 @@ build:
 	npm run build
 
 migrate:
-	@echo "api migrate: n/a (no ORM yet)"
+	npx drizzle-kit migrate
+
+migration:  ## generate SQL from src/db/schema.ts
+	npx drizzle-kit generate
