@@ -18,7 +18,7 @@
 1. Run migrations in staging/prod: image has no drizzle-kit or `drizzle/` folder (add migrate step to deploy, or migrator at startup)
 2. Phase 1 API: tickets (register, numbering, e-ticket token), staff auth, call/missed/re-enter flow
 3. Choose realtime channel for counter → display updates (e.g. WebSocket/SSE)
-4. Create GitHub repo, push `main`, enable branch protection + `staging`/`production` environments and VPS secrets
+4. Repo https://github.com/bctech-adm/efn-QMS (main pushed). Open PR for `feat/db-layer`; enable branch protection + `staging`/`production` environments and VPS secrets
 
 **Blockers / questions:**
 - ESB order API availability + credentials for the queue app (separate ESB user, not the cashier account)
