@@ -4,15 +4,14 @@
 EFN queue management. Browser clients (kiosk, counter, display, admin) → reverse proxy → `web` (Next.js) → `api` (NestJS) → PostgreSQL.
 
 ```
-client ─► reverse proxy ─► web (Next.js :3000)
-                         └► api (NestJS :3001) ─► db (Postgres 17)
+client ─► reverse proxy ─► web (Next.js :3000) ──/api/* proxy──► api (NestJS) ─► db (Postgres 17)
 ```
 
 ## Services
 | Service | Tech | Port | Notes |
 |---|---|---|---|
 | web | Next.js 16 (standalone) | 3000 | UI |
-| api | NestJS 12 | 3001 (container 3000) | REST, realtime TBD |
+| api | NestJS 12 | 3001 (container 3000) | REST + SSE, volume `uploads` |
 | db | postgres:17-alpine | 5432 | volume `db_data` |
 
 ## Phase 1 domain (queue only)
@@ -69,7 +68,29 @@ waiting|called ──cancel──► cancelled
 - `public_token`: random, unguessable (not the ticket id). Page shows number, status, position in waiting list, number currently called.
 
 ### Realtime
-Counter actions must reach display and e-ticket pages within seconds — channel to be chosen (Next step 3).
+Server-Sent Events at `GET /api/public/events` (`event: queue` on every change, `ping` every 25 s). Clients refetch their view on each event and poll every 15–30 s as a fallback. In-process `Subject` (single API instance).
+
+### HTTP surface (all under `/api`, browser reaches it through the web proxy)
+| Area | Endpoints | Auth |
+|---|---|---|
+| Public | `GET public/store`, `POST public/tickets`, `GET public/tickets/:token`, `POST public/tickets/:token/cancel`, `POST public/tickets/:token/print` (first print only), `GET public/display`, `GET public/events` (SSE), `GET public/media/:file` | none |
+| Auth | `POST auth/login`, `POST auth/logout`, `GET auth/me` | cookie `qsid` |
+| Staff | `GET staff/board`, `GET staff/suggest?type&mode&size`, `POST staff/call {ids, mode, tableLabel}`, `POST staff/tickets/:id/{recall,done,missed,reenter,cancel,print}` | staff, admin |
+| Admin | `GET/PUT admin/settings`, `GET/POST admin/slides` (multipart upload), `PATCH/DELETE admin/slides/:id`, `GET/POST admin/users`, `PATCH admin/users/:id`, `GET admin/reports/daily?date` | admin |
+| Ops | `GET health` | none |
+
+### Web pages
+| Path | For | Notes |
+|---|---|---|
+| `/ambil` | customer phone (QR on display/table) | register → redirect to e-ticket |
+| `/kiosk` | in-store tablet | register → first print (80 mm) → resets after 15 s |
+| `/t/[token]` | customer e-ticket | live position, called notice, cancel |
+| `/display` | landscape monitor | promo slides + called numbers + QR to `/ambil` |
+| `/staff` | staff console | call modes, table label, done/recall/missed, re-enter, print/reprint, cancel |
+| `/admin` | admin | daily report, settings, slides, users, own password |
+
+### Startup
+API applies pending migrations (`drizzle/`), then seeds store `OK` and user `admin` when empty. The admin password comes from `ADMIN_INITIAL_PASSWORD` or is generated and printed once in the API log.
 
 ### Reports (Phase 1)
 Per business date: tickets by type, by status, average wait (created → called), average service (called → done), missed and re-entry counts, reprint count per staff.
