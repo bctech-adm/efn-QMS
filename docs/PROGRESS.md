@@ -15,10 +15,17 @@
   - `make build` builds both images; `docker compose up` serves every page (200)
   - e2e through the containers: 33/36; the 3 data-dependent checks fail only because of leftover same-day tickets
 
+- **Deployed to Vercel (production)**
+  - Web: https://efn-qms-web.vercel.app (`apps/web`, env `API_URL`, `NEXT_PUBLIC_QUEUE_POLL_MS=5000`)
+  - API: https://efn-qms-api.vercel.app (`apps/api`, function `api/index.js`)
+  - Database: Neon `neon-camel-leaf`. Blob: `ai-workshop-claude-kiro-blob`, folder `efn-qms/`
+  - Smoke test in production passed (login cookie, ticket create/view/cancel, board, display, Blob slides)
+
 **In progress:**
 - Business review of the finished Phase 1 app
 
 **Next:**
+0. Disconnect Neon `neon-camel-leaf` from project `ai-workshop-claude-kiro` (needs interactive confirm). Change the production admin password
 1. Review fixes from the business
 2. Open PR `feat/db-layer` → `main`; enable branch protection and the `staging`/`production` environments; add VPS secrets
 3. VPS: reverse proxy with HTTPS (the session cookie is `secure` in production); set `ADMIN_INITIAL_PASSWORD`
