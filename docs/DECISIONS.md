@@ -46,3 +46,4 @@ One line per decision. Claude reads this before asking questions and must not re
 | 2026-12-15 | Display slides uploaded by admin (image/video), stored on a Docker volume, served by the API | Admin needs no external hosting |
 | 2026-12-15 | Thermal receipt printed via browser print (80 mm page CSS) | No printer driver integration needed; kiosk browser in kiosk-printing mode |
 | 2026-12-15 | Recall resets the grace timer; customer can cancel own waiting ticket from the e-ticket page | Matches mockup; fair to customer |
+| 2026-12-15 | Web (Next.js) deployed to Vercel production; API + Postgres stay on VPS (Docker), web reaches it via `API_URL` | API needs an always-on process (missed job, SSE, upload volume); web proxy keeps browser same-origin |
