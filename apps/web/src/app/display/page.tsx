@@ -101,11 +101,14 @@ function Slides({ slides, storeName }: { slides: DisplayData["slides"]; storeNam
   const [i, setI] = useState(0);
   const current = slides.length ? slides[i % slides.length] : null;
 
+  // Depend on primitives, not `current`: each poll returns new slide objects,
+  // which would restart the timer before it fires.
+  const imageSec = current && current.mediaType !== "video" ? current.durationSec : 0; // videos advance on end
   useEffect(() => {
-    if (!current || current.mediaType === "video") return; // videos advance on end
-    const t = setTimeout(() => setI((n) => n + 1), current.durationSec * 1000);
+    if (!imageSec) return;
+    const t = setTimeout(() => setI((n) => n + 1), imageSec * 1000);
     return () => clearTimeout(t);
-  }, [current, i]);
+  }, [imageSec, i]);
 
   if (!current) {
     return (
