@@ -1,41 +1,66 @@
-import { randomBytes } from 'node:crypto';
-import { mkdir, unlink, writeFile } from 'node:fs/promises';
-import { basename, resolve } from 'node:path';
+import { del, issueSignedToken, presignUrl } from '@vercel/blob';
+import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
+import type { IncomingMessage } from 'node:http';
 
+/** Slides live in a private Vercel Blob store under this folder. */
+const FOLDER = 'efn-qms/';
 export const MEDIA_URL_PREFIX = '/api/public/media/';
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+/** Upload name, e.g. `slide-AbC123.jpg`; keeps paths flat and safe. */
+export const MEDIA_NAME = /^[\w-]+\.(jpg|jpeg|png|webp|gif|mp4|webm)$/i;
 
-const EXT_BY_MIME: Record<string, { ext: string; kind: 'image' | 'video' }> = {
-  'image/jpeg': { ext: 'jpg', kind: 'image' },
-  'image/png': { ext: 'png', kind: 'image' },
-  'image/webp': { ext: 'webp', kind: 'image' },
-  'image/gif': { ext: 'gif', kind: 'image' },
-  'video/mp4': { ext: 'mp4', kind: 'video' },
-  'video/webm': { ext: 'webm', kind: 'video' },
-};
+const ALLOWED_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'video/mp4',
+  'video/webm',
+];
 
-export function uploadDir(): string {
-  return resolve(process.env.UPLOAD_DIR ?? 'uploads');
+export function mediaKind(name: string): 'image' | 'video' {
+  return /\.(mp4|webm)$/i.test(name) ? 'video' : 'image';
 }
 
-export function mediaKind(mime: string) {
-  return EXT_BY_MIME[mime];
+/** Issues a client-upload token. The caller must already be an admin. */
+export function uploadToken(request: IncomingMessage, body: HandleUploadBody) {
+  return handleUpload({
+    request,
+    body,
+    onBeforeGenerateToken: (pathname) => {
+      if (
+        !pathname.startsWith(FOLDER) ||
+        !MEDIA_NAME.test(pathname.slice(FOLDER.length))
+      )
+        throw new Error('Nama file tidak valid');
+      return Promise.resolve({
+        allowedContentTypes: ALLOWED_TYPES,
+        maximumSizeInBytes: MAX_UPLOAD_BYTES,
+        addRandomSuffix: true,
+      });
+    },
+  });
 }
 
-/** Saves an upload under a random name; returns its public URL. */
-export async function saveMedia(
-  buffer: Buffer,
-  mime: string,
-): Promise<{ url: string; kind: 'image' | 'video' }> {
-  const info = EXT_BY_MIME[mime];
-  if (!info) throw new Error(`Unsupported type ${mime}`);
-  const name = `${randomBytes(12).toString('hex')}.${info.ext}`;
-  await mkdir(uploadDir(), { recursive: true });
-  await writeFile(resolve(uploadDir(), name), buffer);
-  return { url: MEDIA_URL_PREFIX + name, kind: info.kind };
+/** Short-lived URL the display can load directly (no bytes through the API). */
+export async function mediaUrl(name: string, ttlMs: number): Promise<string> {
+  const pathname = FOLDER + name;
+  const validUntil = Date.now() + ttlMs;
+  const token = await issueSignedToken({
+    pathname,
+    operations: ['get'],
+    validUntil,
+  });
+  const { presignedUrl } = await presignUrl(token, {
+    operation: 'get',
+    pathname,
+    access: 'private',
+    validUntil,
+  });
+  return presignedUrl;
 }
 
 export async function deleteMedia(url: string): Promise<void> {
   if (!url.startsWith(MEDIA_URL_PREFIX)) return;
-  await unlink(resolve(uploadDir(), basename(url))).catch(() => undefined);
+  await del(FOLDER + url.slice(MEDIA_URL_PREFIX.length)).catch(() => undefined);
 }

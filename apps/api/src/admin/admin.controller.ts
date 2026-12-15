@@ -1,4 +1,3 @@
-/// <reference types="multer" />
 import {
   BadRequestException,
   Body,
@@ -13,21 +12,28 @@ import {
   Put,
   Query,
   Req,
-  UploadedFile,
-  UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import type { HandleUploadBody } from '@vercel/blob/client';
 import { z } from 'zod';
 import { MinRole, type AuthedRequest } from '../auth/auth.guard.js';
 import { QueueService } from '../queue/queue.service.js';
 import { businessDate } from '../queue/queue.logic.js';
 import { AdminService } from './admin.service.js';
-import { MAX_UPLOAD_BYTES, mediaKind, saveMedia } from './media.js';
+import {
+  MEDIA_NAME,
+  MEDIA_URL_PREFIX,
+  mediaKind,
+  uploadToken,
+} from './media.js';
 
 const settingsSchema = z.object({
   gracePeriodSec: z.number().int().min(30).max(3600),
   reentryOffset: z.number().int().min(0).max(50),
   defaultCallMode: z.enum(['sequential', 'by_pax', 'batch']),
+});
+const newSlideSchema = z.object({
+  name: z.string().regex(MEDIA_NAME, 'Nama file tidak valid'),
+  durationSec: z.number().int().min(2).max(300).default(8),
 });
 const slidePatchSchema = z.object({
   durationSec: z.number().int().min(2).max(300).optional(),
@@ -83,23 +89,29 @@ export class AdminController {
     return this.admin.slides(req.user.storeId);
   }
 
+  /** Browser uploads go straight to Blob; this only hands out the token. */
+  @Post('slides/upload')
+  @HttpCode(200)
+  async slideUpload(@Req() req: AuthedRequest) {
+    try {
+      return await uploadToken(req, req.body as HandleUploadBody);
+    } catch (e) {
+      throw new BadRequestException((e as Error).message);
+    }
+  }
+
+  /** Registers a slide after its file was uploaded to Blob. */
   @Post('slides')
-  @UseInterceptors(
-    FileInterceptor('file', { limits: { fileSize: MAX_UPLOAD_BYTES } }),
-  )
-  async addSlide(
+  addSlide(
     @Req() req: AuthedRequest,
-    @UploadedFile() file: Express.Multer.File | undefined,
-    @Body('durationSec') duration?: string,
+    @Body({ schema: newSlideSchema }) body: z.infer<typeof newSlideSchema>,
   ) {
-    if (!file) throw new BadRequestException('Pilih file gambar atau video');
-    if (!mediaKind(file.mimetype))
-      throw new BadRequestException(
-        'Format didukung: JPG, PNG, WEBP, GIF, MP4, WEBM',
-      );
-    const saved = await saveMedia(file.buffer, file.mimetype);
-    const sec = Math.min(300, Math.max(2, Number(duration) || 8));
-    return this.admin.addSlide(req.user.storeId, saved.url, saved.kind, sec);
+    return this.admin.addSlide(
+      req.user.storeId,
+      MEDIA_URL_PREFIX + body.name,
+      mediaKind(body.name),
+      body.durationSec,
+    );
   }
 
   @Patch('slides/:id')

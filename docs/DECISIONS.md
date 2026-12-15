@@ -47,3 +47,6 @@ One line per decision. Claude reads this before asking questions and must not re
 | 2026-12-15 | Thermal receipt printed via browser print (80 mm page CSS) | No printer driver integration needed; kiosk browser in kiosk-printing mode |
 | 2026-12-15 | Recall resets the grace timer; customer can cancel own waiting ticket from the e-ticket page | Matches mockup; fair to customer |
 | 2026-12-15 | Web (Next.js) deployed to Vercel production; API + Postgres stay on VPS (Docker), web reaches it via `API_URL` | API needs an always-on process (missed job, SSE, upload volume); web proxy keeps browser same-origin |
+| 2026-12-15 | API also on Vercel (project `efn-qms-api`) with Neon Postgres and private Vercel Blob (shared store `ai-workshop-claude-kiro-blob`, folder `efn-qms/`); supersedes "API stays on VPS" | User chose all-on-Vercel; Blob store picked by user |
+| 2026-12-15 | On Vercel: polling every `NEXT_PUBLIC_QUEUE_POLL_MS` instead of SSE; missed tickets also expired on reads; migrations in `vercel-build`; web rewrites `/api/*` to the API project | Serverless has no timer and no cross-instance events; rewrites avoid a web function per API call |
+| 2026-12-15 | Slides upload from the browser straight to Blob (client upload); `/api/public/media/:name` redirects to a 1-hour presigned URL | Vercel 4.5 MB request limit; video seeking served by Blob |

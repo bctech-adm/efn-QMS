@@ -83,11 +83,11 @@ export class ApiError extends Error {
 }
 
 /** Calls the API through the same-origin /api proxy. */
-export async function api<T>(path: string, init: { method?: string; body?: unknown; form?: FormData } = {}): Promise<T> {
+export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const res = await fetch(`/api${path}`, {
-    method: init.method ?? (init.body !== undefined || init.form ? "POST" : "GET"),
+    method: init.method ?? (init.body !== undefined ? "POST" : "GET"),
     headers: init.body !== undefined ? { "content-type": "application/json" } : undefined,
-    body: init.form ?? (init.body !== undefined ? JSON.stringify(init.body) : undefined),
+    body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
     cache: "no-store",
   });
   if (res.status === 204) return undefined as T;

@@ -6,7 +6,8 @@ import { loadRootEnv } from './db/url.js';
 
 async function bootstrap() {
   loadRootEnv();
-  await runMigrations();
+  // On Vercel migrations run in the build step (`vercel-build`), not per cold start.
+  if (!process.env.VERCEL) await runMigrations();
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('api');
   app.useGlobalPipes(new StandardSchemaValidationPipe());

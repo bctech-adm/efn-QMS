@@ -7,16 +7,13 @@ import {
   NotFoundException,
   Param,
   Post,
-  Res,
+  Redirect,
   Sse,
   type MessageEvent,
 } from '@nestjs/common';
-import type { Response } from 'express';
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
 import type { Observable } from 'rxjs';
 import { z } from 'zod';
-import { uploadDir } from '../admin/media.js';
+import { MEDIA_NAME, mediaUrl } from '../admin/media.js';
 import { EventsService } from './events.service.js';
 import { normalizePhone } from './queue.logic.js';
 import { QueueService } from './queue.service.js';
@@ -92,12 +89,11 @@ export class PublicController {
     return this.events.stream();
   }
 
+  /** Redirects to a short-lived Blob URL, so video seeking is served by Blob. */
   @Get('media/:name')
-  media(@Param('name') name: string, @Res() res: Response) {
-    if (!/^[\w-]+\.(jpg|jpeg|png|webp|gif|mp4|webm)$/i.test(name))
-      throw new NotFoundException();
-    const file = resolve(uploadDir(), name);
-    if (!existsSync(file)) throw new NotFoundException();
-    res.sendFile(file, { maxAge: '7d' });
+  @Redirect()
+  async media(@Param('name') name: string) {
+    if (!MEDIA_NAME.test(name)) throw new NotFoundException();
+    return { url: await mediaUrl(name, 60 * 60 * 1000), statusCode: 302 };
   }
 }

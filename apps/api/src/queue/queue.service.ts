@@ -161,6 +161,7 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
 
   /** What the customer sees on the e-ticket page. Never includes the phone number. */
   async publicView(token: string) {
+    await this.expireMissed();
     const t = await this.byToken(token);
     const s = await this.store();
     const line =
@@ -254,6 +255,7 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
 
   /** All of today's tickets for the staff console. */
   async board(storeId: number) {
+    await this.expireMissed();
     const { date } = await this.today(storeId);
     const tickets = await this.db
       .select()
@@ -405,7 +407,10 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
     return u;
   }
 
-  /** Called tickets past the grace period become missed. Returns how many. */
+  /**
+   * Called tickets past the grace period become missed. Returns how many.
+   * Runs on a timer and before reads (serverless hosts have no timer).
+   */
   async expireMissed(): Promise<number> {
     const res = await this.db.execute<{ id: number }>(sql`
       update ${ticket} t set status = 'missed'
@@ -430,6 +435,7 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
 
   /** Public display: who is called now, how many wait, which slides to show. */
   async display() {
+    await this.expireMissed();
     const { store: s, date } = await this.today();
     const called = await this.db
       .select({

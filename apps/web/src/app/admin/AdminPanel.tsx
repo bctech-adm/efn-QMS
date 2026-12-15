@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { upload as blobUpload } from "@vercel/blob/client";
 import { api, ApiError, typeLabel, type CallMode, type Settings, type Slide, type User } from "@/lib/api";
 
 type Tab = "report" | "settings" | "slides" | "users";
@@ -207,6 +208,8 @@ function SettingsForm() {
   );
 }
 
+const MEDIA_FOLDER = "efn-qms/";
+
 function Slides() {
   const [slides, setSlides] = useState<Slide[]>([]);
   const [busy, setBusy] = useState(false);
@@ -220,9 +223,20 @@ function Slides() {
   async function upload(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
+    const data = new FormData(form);
+    const file = data.get("file") as File;
+    const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
     setBusy(true);
     try {
-      await api("/admin/slides", { form: new FormData(form) });
+      // The file goes straight to Blob storage; the API only issues the upload token.
+      const blob = await blobUpload(`${MEDIA_FOLDER}slide.${ext}`, file, {
+        access: "private",
+        handleUploadUrl: "/api/admin/slides/upload",
+        multipart: file.size > 8 * 1024 * 1024,
+      });
+      await api("/admin/slides", {
+        body: { name: blob.pathname.slice(MEDIA_FOLDER.length), durationSec: Number(data.get("durationSec")) || 8 },
+      });
       form.reset();
       show(null, "Slide ditambahkan");
     } catch (err) {
